@@ -54,9 +54,9 @@ const navigation = [
     icon: FileText,
     type: "group",
     items: [
+      { name: "Document Library", href: "/documents", icon: Library },
       { name: "Document Monitoring", href: "/documents/monitoring", icon: Monitor },
       { name: "Data Approval Queue", href: "/documents/approval", icon: Clock },
-      { name: "Document Library", href: "/documents", icon: Library },
     ],
   },
   { name: "Analytics", href: "/analytics", icon: BarChart3, type: "single" },
@@ -82,7 +82,7 @@ export function Sidebar() {
     <div
       className={cn(
         "flex flex-col bg-white border-r border-[rgb(var(--border))] transition-all duration-300",
-        collapsed ? "w-16" : "w-56",
+        collapsed ? "w-16" : "w-76",
       )}
     >
       {/* Logo Section */}
@@ -107,7 +107,7 @@ export function Sidebar() {
           if (item.type === "single") {
             const isActive = pathname === item.href
             return (
-              <Link key={item.name} href={item.href}>
+              <Link key={item.name} href={item.href!}>
                 <Button
                   variant={isActive ? "secondary" : "ghost"}
                   className={cn(
@@ -127,7 +127,7 @@ export function Sidebar() {
 
           if (item.type === "group") {
             const isExpanded = expandedGroups.includes(item.name)
-            const hasActiveItem = isGroupActive(item.items)
+            const hasActiveItem = isGroupActive(item.items!)
 
             return (
               <div key={item.name} className="space-y-1">
@@ -155,7 +155,7 @@ export function Sidebar() {
 
                 {!collapsed && isExpanded && (
                   <div className="ml-4 space-y-1">
-                    {item.items.map((subItem) => {
+                    {item?.items?.map((subItem:any) => {
                       const isActive = pathname === subItem.href
                       return (
                         <Link key={subItem.name} href={subItem.href}>
@@ -169,9 +169,9 @@ export function Sidebar() {
                           >
                             <subItem.icon className={cn("h-3 w-3 mr-2", isActive ? "text-white" : "text-gray-600")} />
                             <span className="text-left">{subItem.name}</span>
-                            {subItem.badge && subItem.badge > 0 && (
+                            {subItem?.badge && subItem?.badge > 0 && (
                               <Badge className="bg-red-500 text-white text-xs px-1 min-w-[20px] h-5 ml-1">
-                                {subItem.badge}
+                                {subItem?.badge}
                               </Badge>
                             )}
                           </Button>

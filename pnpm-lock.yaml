@@ -128,6 +128,9 @@ importers:
       next-themes:
         specifier: latest
         version: 0.4.6(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
+      ragie:
+        specifier: ^1.12.0
+        version: 1.12.0(zod@3.25.67)
       react:
         specifier: ^19
         version: 19.1.1
@@ -1782,6 +1785,16 @@ packages:
   postcss@8.5.6:
     resolution: {integrity: sha512-3Ybi1tAuwAP9s0r1UQ2J4n5Y0G05bJkpUIO0/bI9MhwmD70S5aTWbXGBwxHrelT+XM1k6dM0pk+SwNkpTRN7Pg==}
     engines: {node: ^10 || ^12 || >=14}
+
+  ragie@1.12.0:
+    resolution: {integrity: sha512-M7aSP4GqUyZ8QFCa4UkoCoFoT6SUwKfWEhhoD1NCB6UAnD1OzqY6ch4MYgw353Cqwvi0ZxDZs2xn15/fOhhbew==}
+    hasBin: true
+    peerDependencies:
+      '@modelcontextprotocol/sdk': '>=1.5.0 <1.10.0'
+      zod: ^3
+    peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
 
   react-day-picker@9.8.0:
     resolution: {integrity: sha512-E0yhhg7R+pdgbl/2toTb0xBhsEAtmAx1l7qjIWYfcxOy8w4rTSVfbtBoSzVVhPwKP/5E9iL38LivzoE3AQDhCQ==}
@@ -3501,6 +3514,10 @@ snapshots:
       nanoid: 3.3.11
       picocolors: 1.1.1
       source-map-js: 1.2.1
+
+  ragie@1.12.0(zod@3.25.67):
+    dependencies:
+      zod: 3.25.67
 
   react-day-picker@9.8.0(react@19.1.1):
     dependencies:

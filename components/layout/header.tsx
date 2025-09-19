@@ -24,13 +24,7 @@ export function Header() {
 
       {/* Actions */}
       <div className="flex items-center space-x-4">
-        <Button variant="outline" size="sm" className="hidden md:flex bg-transparent">
-          <Upload className="h-4 w-4 mr-2 text-gray-600" />
-          Upload
-        </Button>
-
         <ApprovalNotifications />
-
         <Button variant="ghost" size="icon">
           <MessageCircle className="h-5 w-5 text-gray-600" />
         </Button>

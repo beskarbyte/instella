@@ -1,6 +1,5 @@
 "use client"
-
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -15,20 +14,6 @@ interface Message {
   metadata?: any
 }
 
-const suggestedQueries = [
-  { text: "Show me Q3 performance summary", icon: Icons.TrendingUp, category: "Performance" },
-  { text: "What are the top risk factors?", icon: Icons.Brain, category: "Risk" },
-  { text: "Generate LP report for TechGrowth Fund", icon: Icons.FileText, category: "Reports" },
-  { text: "Compare sector allocations", icon: Icons.BarChart3, category: "Analytics" },
-  { text: "AI insights on portfolio optimization", icon: Icons.Brain, category: "AI" },
-]
-
-const quickActions = [
-  { label: "Portfolio Summary", action: "portfolio_summary" },
-  { label: "Risk Analysis", action: "risk_analysis" },
-  { label: "Performance Metrics", action: "performance_metrics" },
-]
-
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
@@ -42,161 +27,104 @@ export function ChatWidget() {
   ])
   const [inputValue, setInputValue] = useState("")
   const [isTyping, setIsTyping] = useState(false)
+  const [retrievalText, setRetrievalText] = useState("")
 
-  const handleSendMessage = () => {
+  const callRetrievalAPI = async () => {
+    try {
+      const response = await fetch('/api/chat/retrieve', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          query: "Can Arpit Anand do an MBA?"
+        })
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        console.log('Retrieval result:', result.result)
+        
+        // Process scoredChunks and extract all text
+        if (result.result.scoredChunks && Array.isArray(result.result.scoredChunks)) {
+          const allText = result.result.scoredChunks
+            .map((chunk: any) => chunk.text)
+            .join('\n\n')
+          
+          setRetrievalText(allText)
+        }
+      } else {
+        console.error('Retrieval failed:', result.error)
+      }
+    } catch (error) {
+      console.error('Retrieval API error:', error)
+    }
+  }
+
+  useEffect(() => {
+    if (isOpen) {
+      callRetrievalAPI()
+    }
+  }, [isOpen])
+
+  // Function to get the stored retrieval text when needed
+  const getRetrievalText = () => {
+    return retrievalText
+  }
+
+  const handleSendMessage = async () => {
     if (!inputValue.trim()) return
 
     const newMessage: Message = { role: "user", content: inputValue, type: "text" }
     setMessages((prev) => [...prev, newMessage])
     setIsTyping(true)
-
-    // Simulate AI response with enhanced capabilities
-    setTimeout(() => {
-      let response: Message
-
-      if (inputValue.toLowerCase().includes("performance") || inputValue.toLowerCase().includes("q3")) {
-        response = {
-          role: "assistant",
-          content: `Based on your Q3 2024 portfolio data:
-
-📊 **Key Performance Metrics:**
-• Portfolio IRR: 19.2% (+2.1% vs Q2)
-• Total Value Multiple: 2.4x
-• Top Performer: AI/ML sector (28.3% returns)
-• Distributions: $92M this quarter
-
-🎯 **AI Insights:**
-• Your portfolio is outperforming PE benchmarks by 240bps
-• Cybersecurity sector shows 87% confidence for 15% outperformance
-• Consider rebalancing: concentration risk at 38%
-
-Would you like me to generate a detailed performance report or dive deeper into any specific metric?`,
-          type: "insight",
-          metadata: { charts: ["performance_chart"], metrics: ["irr", "multiple"] },
-        }
-      } else if (inputValue.toLowerCase().includes("risk")) {
-        response = {
-          role: "assistant",
-          content: `🚨 **Portfolio Risk Analysis:**
-
-**Current Risk Profile:**
-• Concentration Risk: HIGH (Top 3 investments = 38%)
-• Liquidity Risk: MEDIUM (Limited near-term exits)
-• Market Risk: MODERATE (Beta: 1.15)
-• ESG Risk: LOW (Strong compliance scores)
-
-**AI Recommendations:**
-1. Diversify top holdings to reduce concentration
-2. Monitor secondary market for liquidity opportunities
-3. Maintain current ESG standards
-
-**Stress Test Results:**
-• 20% market decline impact: -12% portfolio value
-• Interest rate +200bps: -8% valuation impact
-
-Need a detailed risk report or stress testing scenarios?`,
-          type: "insight",
-          metadata: { riskLevel: "medium", alerts: 3 },
-        }
-      } else {
-        response = {
-          role: "assistant",
-          content: `I understand you're asking about "${inputValue}". I can provide detailed analysis on:
-
-• **Portfolio Performance** - IRR, multiples, benchmarking
-• **Risk Analytics** - Concentration, liquidity, market risks  
-• **Sector Analysis** - Allocation, performance by industry
-• **AI Insights** - Predictive analytics and recommendations
-• **Document Generation** - Reports, LP communications
-• **Company Deep-Dives** - Individual portfolio company analysis
-
-What specific area would you like me to analyze for you?`,
-          type: "text",
-        }
-      }
-
-      setMessages((prev) => [...prev, response])
-      setIsTyping(false)
-    }, 1500)
-
+    
+    const userInput = inputValue
     setInputValue("")
-  }
 
-  const handleSuggestedQuery = (query: string) => {
-    setInputValue(query)
-  }
-
-  const handleQuickAction = (action: string) => {
-    const actionMessages: Record<string, Message> = {
-      portfolio_summary: {
+    try {
+      const response = await fetch('/api/chat/openrouter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userMessage: userInput,
+          retrievalText: retrievalText
+        })
+      })
+      
+      const result = await response.json()
+      
+      if (result.success && result.result.choices && result.result.choices[0]) {
+        const aiResponse = result.result.choices[0].message.content
+        
+        const assistantMessage: Message = {
+          role: "assistant",
+          content: aiResponse,
+          type: "text"
+        }
+        
+        setMessages((prev) => [...prev, assistantMessage])
+      } else {
+        const errorMessage: Message = {
+          role: "assistant",
+          content: "Sorry, I couldn't process your request at the moment.",
+          type: "text"
+        }
+        setMessages((prev) => [...prev, errorMessage])
+      }
+    } catch (error) {
+      console.error('Chat error:', error)
+      const errorMessage: Message = {
         role: "assistant",
-        content: `📈 **Portfolio Summary (as of Oct 2024):**
-
-**Financial Overview:**
-• Total AUM: $3.1B across 24 active funds
-• Portfolio Companies: 87 active investments
-• YTD Performance: +18% vs +14% benchmark
-
-**Top Holdings:**
-1. TechCorp Solutions - $45M (Series C)
-2. DataFlow Analytics - $38M (Series B) 
-3. FinTech Pay - $32M (Series A)
-
-**Sector Allocation:**
-• Enterprise Software: 28% ($840M)
-• Fintech: 22% ($672M)
-• Healthcare: 18% ($550M)
-
-**Recent Activity:**
-• 5 new investments this quarter
-• 3 successful exits generating 2.8x average multiple
-• $127M in distributions to LPs
-
-Need deeper analysis on any specific area?`,
-        type: "insight",
-      },
-      risk_analysis: {
-        role: "assistant",
-        content: `🚨 **Portfolio Risk Analysis:**
-
-**Current Risk Profile:**
-• Concentration Risk: HIGH (Top 3 investments = 38%)
-• Liquidity Risk: MEDIUM (Limited near-term exits)
-• Market Risk: MODERATE (Beta: 1.15)
-• ESG Risk: LOW (Strong compliance scores)
-
-**AI Recommendations:**
-1. Diversify top holdings to reduce concentration
-2. Monitor secondary market for liquidity opportunities
-3. Maintain current ESG standards
-
-**Stress Test Results:**
-• 20% market decline impact: -12% portfolio value
-• Interest rate +200bps: -8% valuation impact
-
-Need a detailed risk report or stress testing scenarios?`,
-        type: "insight",
-        metadata: { riskLevel: "medium", alerts: 3 },
-      },
-      performance_metrics: {
-        role: "assistant",
-        content: `📊 **Portfolio Performance Metrics:**
-
-**Key Metrics:**
-• Portfolio IRR: 19.2% (+2.1% vs Q2)
-• Total Value Multiple: 2.4x
-• Top Performer: AI/ML sector (28.3% returns)
-• Distributions: $92M this quarter
-
-Would you like to explore any specific metric in detail?`,
-        type: "insight",
-        metadata: { charts: ["performance_chart"], metrics: ["irr", "multiple"] },
-      },
-    }
-
-    const message = actionMessages[action]
-    if (message) {
-      setMessages((prev) => [...prev, message])
+        content: "Sorry, there was an error processing your message.",
+        type: "text"
+      }
+      setMessages((prev) => [...prev, errorMessage])
+    } finally {
+      setIsTyping(false)
     }
   }
 
@@ -230,6 +158,11 @@ Would you like to explore any specific metric in detail?`,
           <Icons.Brain className="h-5 w-5 text-white" />
           <h3 className="font-semibold text-white font-serif">InStella AI Assistant</h3>
           <Badge className="bg-black/20 text-white text-xs border border-white/30">Advanced</Badge>
+          {retrievalText && (
+            <Badge className="bg-green-500/20 text-white text-xs border border-green-400/30">
+              Context Loaded
+            </Badge>
+          )}
         </div>
         <div className="flex gap-2">
           <Button
@@ -244,7 +177,21 @@ Would you like to explore any specific metric in detail?`,
             variant="ghost"
             size="icon"
             className="h-6 w-6 text-white hover:bg-black/20"
-            onClick={() => setIsOpen(false)}
+            onClick={() => {
+              setIsOpen(false)
+              // Clear chat messages when closing, keep only initial assistant message
+              setMessages([
+                {
+                  role: "assistant",
+                  content: "Hello! I'm your InStella AI assistant with advanced portfolio analytics capabilities. I can help you with performance analysis, risk assessment, document generation, and strategic insights. What would you like to explore?",
+                  type: "text",
+                }
+              ])
+              // Clear input value
+              setInputValue("")
+              // Stop typing indicator
+              setIsTyping(false)
+            }}
           >
             <Icons.X className="h-4 w-4" />
           </Button>
@@ -301,43 +248,6 @@ Would you like to explore any specific metric in detail?`,
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Quick Actions */}
-          <div className="px-4 py-3 border-t border-[rgb(var(--border))]">
-            <p className="text-xs text-[rgb(var(--text-secondary))] mb-2">Quick Actions:</p>
-            <div className="flex flex-wrap gap-2">
-              {quickActions.map((action) => (
-                <Button
-                  key={action.action}
-                  variant="outline"
-                  size="sm"
-                  className="text-xs bg-transparent"
-                  onClick={() => handleQuickAction(action.action)}
-                >
-                  {action.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Suggested Queries */}
-          <div className="px-4 py-3 border-t border-[rgb(var(--border))]">
-            <p className="text-xs text-[rgb(var(--text-secondary))] mb-2">Suggested queries:</p>
-            <div className="space-y-2 max-h-32 overflow-y-auto">
-              {suggestedQueries.slice(0, 3).map((query, index) => (
-                <Button
-                  key={index}
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-start text-xs bg-transparent h-auto py-2"
-                  onClick={() => handleSuggestedQuery(query.text)}
-                >
-                  <query.icon className="h-3 w-3 mr-2 flex-shrink-0" />
-                  <span className="text-left">{query.text}</span>
-                </Button>
-              ))}
-            </div>
           </div>
 
           {/* Chat Input */}
