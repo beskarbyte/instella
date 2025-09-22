@@ -123,7 +123,7 @@ export default function DocumentsPage() {
           <div className="text-center py-8 text-gray-500">Loading documents...</div>
         ) : documents.length > 0 ? (
           <div className="space-y-3">
-            {documents.map((doc, index) => (
+            {!!documents && documents.map((doc, index) => (
               <div key={doc.id || index} className="flex items-center p-3 border border-gray-100 rounded-lg hover:bg-gray-50">
                 <FileText className="h-5 w-5 text-gray-400 mr-3" />
                 <div className="flex-1">

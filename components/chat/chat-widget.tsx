@@ -37,7 +37,7 @@ export function ChatWidget() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          query: "Can Arpit Anand do an MBA?"
+          query: "Capital account Nexus Vi"
         })
       })
       
