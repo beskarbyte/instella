@@ -1,7 +1,7 @@
 import { Ragie } from "ragie";
 
 export const ragie = new Ragie({
-  auth: process.env.RAGIE_BEARER_TOKEN || process.env.NEXT_PUBLIC_RAGIE_BEARER_TOKEN || "tnt_ETmsUlwloye_UKl9DFhZTQfI9VhFErnZkNg8tkgssYzXRFZoXiE8m15",
+  auth: process.env.RAGIE_BEARER_TOKEN,
 });
 
 export async function uploadToRagie(file: File) {

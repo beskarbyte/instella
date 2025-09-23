@@ -3,15 +3,22 @@ import { ragie } from '@/lib/ragie'
 
 export async function POST(request: NextRequest) {
   try {
-    const { query } = await request.json()
+    const { query, partition } = await request.json()
     
     if (!query) {
       return NextResponse.json({ error: 'Query is required' }, { status: 400 })
     }
 
-    const result = await ragie.retrievals.retrieve({
+    const retrieveParams: any = {
       query: query,
-    });
+    }
+
+    // Add partition if provided
+    if (partition) {
+      retrieveParams.partition = partition
+    }
+
+    const result = await ragie.retrievals.retrieve(retrieveParams);
 
     console.log(result);
     

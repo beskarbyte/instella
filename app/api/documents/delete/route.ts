@@ -5,6 +5,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const documentId = searchParams.get('documentId')
+    const partition = searchParams.get('partition')
     
     if (!documentId) {
       return NextResponse.json({ error: 'Document ID is required' }, { status: 400 })
@@ -12,6 +13,7 @@ export async function DELETE(request: NextRequest) {
 
     const result = await ragie.documents.delete({
       documentId: documentId,
+      partition: partition || undefined,
     });
 
     console.log(result);

@@ -1,18 +1,21 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { ragie } from '@/lib/ragie'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const result:any = await ragie.documents.list();
+    const { searchParams } = new URL(request.url);
+    const partition = searchParams.get('partition') || '';
+
+    const result:any = await ragie.documents.list({partition: partition});
 
     const documents:any = []
-    console.log(1, result)
+
     for await (const page of result?.result?.documents) {
         documents.push(page);
     }
     return NextResponse.json({ 
       success: true, 
-      documents 
+      data: documents 
     })
 
   } catch (error) {

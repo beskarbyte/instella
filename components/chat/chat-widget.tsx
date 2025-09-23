@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect } from "react"
+import { useParams, usePathname } from "next/navigation"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -15,6 +16,8 @@ interface Message {
 }
 
 export function ChatWidget() {
+  const params = useParams()
+  const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
@@ -27,9 +30,18 @@ export function ChatWidget() {
   ])
   const [inputValue, setInputValue] = useState("")
   const [isTyping, setIsTyping] = useState(false)
-  const [retrievalText, setRetrievalText] = useState("")
 
-  const callRetrievalAPI = async () => {
+  // Extract current partition name from URL
+  const getCurrentPartition = () => {
+    // Check if we're in a documents folder page
+    if (pathname.startsWith('/documents/') && params.id) {
+      return params.id as string
+    }
+    // Add other partition detection logic for other pages as needed
+    return null
+  }
+
+  const callRetrievalAPI = async (query: string, partition?: string) => {
     try {
       const response = await fetch('/api/chat/retrieve', {
         method: 'POST',
@@ -37,7 +49,8 @@ export function ChatWidget() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          query: "Capital account Nexus Vi"
+          query: query,
+          partition: partition
         })
       })
       
@@ -52,25 +65,17 @@ export function ChatWidget() {
             .map((chunk: any) => chunk.text)
             .join('\n\n')
           
-          setRetrievalText(allText)
+          return allText
         }
       } else {
         console.error('Retrieval failed:', result.error)
+        return ""
       }
     } catch (error) {
       console.error('Retrieval API error:', error)
+      return ""
     }
-  }
-
-  useEffect(() => {
-    if (isOpen) {
-      callRetrievalAPI()
-    }
-  }, [isOpen])
-
-  // Function to get the stored retrieval text when needed
-  const getRetrievalText = () => {
-    return retrievalText
+    return ""
   }
 
   const handleSendMessage = async () => {
@@ -84,6 +89,11 @@ export function ChatWidget() {
     setInputValue("")
 
     try {
+      // First, call retrieval API with the user's query and current partition
+      const currentPartition = getCurrentPartition()
+      const retrievalText = await callRetrievalAPI(userInput, currentPartition || undefined)
+      
+      // Then, call OpenRouter API with the retrieved context
       const response = await fetch('/api/chat/openrouter', {
         method: 'POST',
         headers: {
@@ -158,9 +168,9 @@ export function ChatWidget() {
           <Icons.Brain className="h-5 w-5 text-white" />
           <h3 className="font-semibold text-white font-serif">InStella AI Assistant</h3>
           <Badge className="bg-black/20 text-white text-xs border border-white/30">Advanced</Badge>
-          {retrievalText && (
-            <Badge className="bg-green-500/20 text-white text-xs border border-green-400/30">
-              Context Loaded
+          {getCurrentPartition() && (
+            <Badge className="bg-blue-500/20 text-white text-xs border border-blue-400/30">
+              📁 {getCurrentPartition()}
             </Badge>
           )}
         </div>

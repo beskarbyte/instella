@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer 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'
+        'Authorization': `Bearer ${process.env.OPENROUTER}`
       },
       body: JSON.stringify({
         model: "openai/gpt-5",
